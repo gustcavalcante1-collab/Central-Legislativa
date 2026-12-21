@@ -17,8 +17,8 @@ import os, sys, time, datetime as dt
 import requests
 
 SAPL = os.environ.get("SAPL_BASE", "https://sapl.cmm.am.gov.br").rstrip("/")
-SUPA = os.environ.get("SUPABASE_URL", "").rstrip("/")
-KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
+SUPA = os.environ.get("SUPABASE_URL", "").strip().rstrip("/").removesuffix("/rest/v1").rstrip("/")
+KEY = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
 DESDE = os.environ.get("DESDE", "2025-01-01")
 MONITORAR = {int(x) for x in os.environ.get("MONITORAR", "").replace(" ", "").split(",") if x.isdigit()}
 WA_NUMERO = os.environ.get("WHATSAPP_NUMERO", "").replace(" ", "").replace("-", "")
@@ -208,18 +208,36 @@ def main():
     print(f"{len(tipos)} tipos de matéria, {len(unidades)} unidades de tramitação")
 
     # 2. Vereadores (autores do tipo Parlamentar)
-    tipo_parl = [t["id"] for t in paginas("/api/base/tipoautor/") if "parlamentar" in (t.get("descricao") or "").lower()]
-    autores = [a for a in paginas("/api/base/autor/", {"tipo": tipo_parl[0]} if tipo_parl else None)
-               if not tipo_parl or a.get("tipo") in tipo_parl]
-    ativos = set()
+    def norm(x):
+        import unicodedata
+        x = unicodedata.normalize("NFKD", str(x or "")).encode("ascii", "ignore").decode().upper()
+        return " ".join(x.replace(".", " ").split())
+    vereadores = {}
     try:
-        ativos = {p["id"] for p in paginas("/api/parlamentares/parlamentar/", {"ativo": "True"}) if p.get("ativo", True)}
+        for p in paginas("/api/parlamentares/parlamentar/"):
+            vereadores[p["id"]] = p
     except Exception as e:
-        erros.append(f"Lista de parlamentares ativos: {e}")
+        erros.append(f"Lista de parlamentares: {e}")
+    ativos = {pid for pid, p in vereadores.items() if p.get("ativo")}
+    nomes_parl = {norm(p.get("nome_parlamentar") or p.get("__str__")) for p in vereadores.values()}
+    tipo_parl = [t["id"] for t in paginas("/api/base/tipoautor/")
+                 if any(k in norm(t.get("descricao") or t.get("__str__")).lower() for k in ("parlament", "vereador"))]
+    autores = []
+    for a in paginas("/api/base/autor/"):
+        e_parl = a.get("tipo") in tipo_parl
+        if not e_parl and a.get("object_id") in vereadores:
+            p = vereadores[a["object_id"]]
+            e_parl = norm(a.get("nome") or a.get("__str__")) in (norm(p.get("nome_parlamentar")), norm(p.get("nome_completo")))
+        if not e_parl and norm(a.get("nome") or a.get("__str__")) in nomes_parl:
+            e_parl = True
+        if e_parl:
+            autores.append(a)
     parl = [{"autor_id": a["id"], "nome": a.get("nome") or a.get("__str__"), "parlamentar_id": a.get("object_id"),
-             "ativo": (a.get("object_id") in ativos) if ativos else None} for a in autores]
+             "ativo": (a.get("object_id") in ativos) if vereadores else None} for a in autores]
+    print(f"{len(parl)} vereadores encontrados ({len(ativos)} em exercício no SAPL)")
+    if not parl:
+        sys.exit("Nenhum vereador encontrado no SAPL — mande este registro para o Claude.")
     supa_upsert("parlamentares", parl, "autor_id")
-    print(f"{len(parl)} vereadores ({len(ativos)} ativos)")
 
     # 3. Normas (leis, decretos, resoluções) ligadas a matérias
     normas = {}
