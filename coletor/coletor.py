@@ -33,11 +33,15 @@ erros = []
 
 
 # ---------------------------------------------------------------- SAPL
+VERIFICAR_SSL = True  # o certificado do SAPL da CMM vem incompleto; se falhar, segue sem verificar (só no SAPL)
+
+
 def sapl(path, params=None, tentativas=4):
+    global VERIFICAR_SSL
     url = SAPL + path
     for i in range(tentativas):
         try:
-            r = http.get(url, params=params, timeout=60)
+            r = http.get(url, params=params, timeout=60, verify=VERIFICAR_SSL)
             time.sleep(PAUSA)
             if r.status_code == 200:
                 return r.json()
@@ -45,6 +49,13 @@ def sapl(path, params=None, tentativas=4):
                 time.sleep(5 * (i + 1))
                 continue
             raise RuntimeError(f"HTTP {r.status_code} em {r.url}")
+        except requests.exceptions.SSLError:
+            if VERIFICAR_SSL:
+                VERIFICAR_SSL = False
+                requests.packages.urllib3.disable_warnings()
+                print("AVISO: certificado do SAPL incompleto; lendo o SAPL sem verificar o certificado.")
+                continue
+            raise
         except requests.RequestException as e:
             if i == tentativas - 1:
                 raise RuntimeError(f"Falha ao ler {url}: {e}")
