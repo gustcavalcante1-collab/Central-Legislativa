@@ -1,0 +1,36 @@
+name: Coletor SAPL
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # a cada 6 horas (horário UTC)
+  workflow_dispatch:          # permite rodar na hora pelo botão "Executar fluxo de trabalho"
+    inputs:
+      teste:
+        description: "Só mandar uma mensagem de teste? (sim/não)"
+        default: "não"
+
+concurrency:
+  group: coletor
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r coletor/requirements.txt
+      - name: Coletar do SAPL e gravar no Supabase
+        run: python coletor/coletor.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          WHATSAPP_NUMERO: ${{ secrets.WHATSAPP_NUMERO }}
+          WHATSAPP_CHAVE: ${{ secrets.WHATSAPP_CHAVE }}
+          SO_TESTAR_AVISO: ${{ github.event.inputs.teste }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MONITORAR: ${{ vars.MONITORAR }}
