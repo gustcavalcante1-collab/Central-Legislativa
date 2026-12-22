@@ -258,7 +258,7 @@ def main():
     primeira_carga = not antes
 
     # 5. Matérias e autorias de cada vereador
-    materias, autorias = {}, {}
+    materias, autorias, ordem_autoria = {}, {}, {}
     for a in autores:
         aid = a["id"]
         try:
@@ -266,13 +266,24 @@ def main():
                 if au.get("autor") not in (None, aid):  # filtro ignorado pela API
                     continue
                 autorias[(au["materia"], aid)] = bool(au.get("primeiro_autor"))
+                ordem_autoria[(au["materia"], aid)] = au.get("id") or 0
             for ano in range(ano0, ano1 + 1):
                 for m in paginas("/api/materia/materialegislativa/", {"autores": aid, "ano": ano}):
                     if (m.get("data_apresentacao") or "") >= DESDE:
                         materias[m["id"]] = m
+            # projetos de anos anteriores que ainda tramitam também entram
+            for m in paginas("/api/materia/materialegislativa/", {"autores": aid, "em_tramitacao": "True"}):
+                materias.setdefault(m["id"], m)
         except Exception as e:
             erros.append(f"Autor {aid} ({a.get('nome')}): {e}")
-    primeiro = {mid: aid for (mid, aid), p in autorias.items() if p}
+    # Primeiro autor: quem o SAPL marcou como primeiro; se ninguém (ou mais de um) foi marcado,
+    # vale quem foi cadastrado primeiro na matéria.
+    primeiro = {}
+    for (mid, aid), p in autorias.items():
+        chave = (0 if p else 1, ordem_autoria.get((mid, aid), 0))
+        if mid not in primeiro or chave < primeiro[mid][0]:
+            primeiro[mid] = (chave, aid)
+    primeiro = {mid: aid for mid, (_, aid) in primeiro.items()}
     print(f"{len(materias)} matérias desde {DESDE}; {len(autorias)} autorias")
 
     # 6. Última tramitação dos projetos ainda abertos (ou ainda sem situação)
@@ -293,6 +304,8 @@ def main():
                "status_texto": ant.get("status_texto"), "ultima_tramitacao": ant.get("ultima_tramitacao")}
         if row["primeiro_autor_id"] is None:
             row["primeiro_autor_id"] = ant.get("primeiro_autor_id")
+        if row["data_apresentacao"] and row["data_apresentacao"] < DESDE and not m.get("em_tramitacao"):
+            continue  # antiga e já encerrada: fica de fora
         precisa = cat == "Projeto" and (m.get("em_tramitacao") or not ant.get("situacao") or mid in normas)
         if precisa:
             try:
