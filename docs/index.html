@@ -32,7 +32,7 @@ select,input{font:inherit;width:100%;padding:10px;border:1px solid var(--line);b
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .legend b{color:var(--fg);margin-right:3px}
-.bars .b{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bars .b{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
 .bars .b span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--muted)}
 .bars .t{height:16px;border-radius:4px;background:var(--accent)}
 .cols{display:flex;align-items:flex-end;gap:3px;height:140px;padding-top:16px}
@@ -69,6 +69,7 @@ section[hidden]{display:none}
     <div class="kpis" id="kpis"></div>
     <p class="cap" id="fonte-manual" style="margin:-4px 0 12px"></p>
     <div class="card"><h2>Onde estão os projetos</h2><p class="cap">Projetos de autoria própria (sem coautoria), incluindo antigos ainda em tramitação, por situação</p><div id="ch-situacao"></div></div>
+    <div class="card"><h2>Aguardando parecer nas comissões</h2><p class="cap" id="cap-pend">Projetos parados em comissão e prazo para o parecer</p><div id="ls-pend"></div></div>
     <div class="card"><h2>Há mais tempo sem movimentação</h2><p class="cap">Projetos em tramitação, dias desde a última tramitação</p><div id="ls-parados"></div></div>
     <div class="card"><h2>Em tramitação, por etapa</h2><p class="cap">Órgão em que cada projeto está agora</p><div class="bars" id="ch-etapa"></div></div>
     <div class="card"><h2>Apresentados por mês</h2><p class="cap">Projetos de autoria própria (sem coautoria)</p><div id="ch-mes"></div></div>
@@ -100,6 +101,21 @@ section[hidden]{display:none}
     </div>
   </section>
 
+  <section id="comissoes" hidden>
+    <div class="card">
+      <h2>Pareceres pendentes nas comissões</h2>
+      <p class="cap" id="cap-com">Projetos em tramitação parados em comissão temática, com o prazo para o parecer.</p>
+      <div class="row">
+        <select id="c-com" aria-label="Comissão"><option value="">Todas as comissões</option></select>
+        <select id="c-quem" aria-label="De quem"><option value="1">Só do vereador selecionado</option><option value="0">De todos os vereadores</option></select>
+        <select id="c-sit" aria-label="Prazo"><option value="">Todos os prazos</option><option value="v">Só prazo vencido</option><option value="a">Só dentro do prazo</option></select>
+      </div>
+      <div id="c-resumo" class="bars" style="margin-top:10px"></div>
+      <p class="cap" id="c-n" style="margin-top:8px"></p>
+      <div id="ls-com"></div>
+    </div>
+  </section>
+
   <section id="novidades" hidden>
     <div class="card"><h2>Novidades</h2><p class="cap">Mudanças encontradas pelo robô nas últimas coletas</p><div id="ls-eventos"></div></div>
   </section>
@@ -109,6 +125,7 @@ section[hidden]{display:none}
   <button data-tab="visao" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>Visão geral</button>
   <button data-tab="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>Ranking</button>
   <button data-tab="proposicoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Proposições</button>
+  <button data-tab="comissoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Comissões</button>
   <button data-tab="novidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>Novidades</button>
 </nav>
 
@@ -125,6 +142,8 @@ const dataBR = (d) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` 
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const COR = {'Em tramitação': 'var(--accent)', 'Aguardando sanção': 'var(--warn)', 'Veto pendente': 'var(--bad)', 'Aprovada (norma publicada)': 'var(--ok)', 'Arquivada': 'var(--grey)', 'Encerrada': 'var(--muted)'};
 const PILL = {'Aguardando sanção': 'warn', 'Veto pendente': 'bad', 'Aprovada (norma publicada)': 'ok', 'Arquivada': 'mut', 'Encerrada': 'mut'};
+const ANO = new Date().getFullYear();
+let PRAZO = null;
 const ORDEM = ['Em tramitação', 'Aguardando sanção', 'Veto pendente', 'Aprovada (norma publicada)', 'Arquivada', 'Encerrada'];
 
 async function api(caminho) {
@@ -143,13 +162,16 @@ async function visao(autorId) {
   ATUAL = +autorId;
   try { localStorage.setItem('vereador', ATUAL); } catch (e) {}
   const r = RANK.find((x) => x.autor_id === ATUAL) || {};
-  const kp = [['Projetos apresentados', r.projetos], ['Em tramitação', r.em_tramitacao], ['Aprovados (viraram norma)', r.aprovados],
-              ['Aguardando sanção', r.aguardando_sancao], ['Requerimentos*', r.requerimentos], ['Indicações*', r.indicacoes], ['Moções*', r.mocoes],
+  const kp = [[`Projetos apresentados em ${ANO}`, r.projetos], ['Em tramitação', r.em_tramitacao], [`Aprovados em ${ANO} (viraram norma)`, r.aprovados],
+              ['Aguardando sanção', r.aguardando_sancao], [`Requerimentos em ${ANO}*`, r.requerimentos], [`Indicações em ${ANO}*`, r.indicacoes], [`Moções em ${ANO}*`, r.mocoes],
               ['Posição no ranking', posicao(ATUAL)], ['Pontos', r.pontos != null ? (+r.pontos).toLocaleString('pt-BR') : 0]];
   $('kpis').replaceChildren(...kp.map(([l, v]) => el('div', {class: 'kpi'}, el('b', {}, v ?? 0), el('span', {}, l))));
   api(`lancamentos?select=mes&autor_id=eq.${ATUAL}&order=mes.desc&limit=1`).then((l) => {
-    $('fonte-manual').textContent = l[0] ? `* Requerimentos, indicações e moções: lançados pelo gabinete a partir do Câmara Digital, até ${MESES[+l[0].mes.slice(5, 7) - 1]}/${l[0].mes.slice(0, 4)}.` : '* Requerimentos, indicações e moções: ainda não lançados pelo gabinete (Câmara Digital).';
+    $('fonte-manual').textContent = l[0] ? `* Requerimentos, indicações e moções do ano: lançados pelo gabinete a partir do Câmara Digital, até ${MESES[+l[0].mes.slice(5, 7) - 1]}/${l[0].mes.slice(0, 4)}.` : '* Requerimentos, indicações e moções: ainda não lançados pelo gabinete (Câmara Digital).';
   }).catch(() => { $('fonte-manual').textContent = ''; });
+  api(`pareceres_pendentes?select=*&primeiro_autor_id=eq.${ATUAL}&order=dias_parado.desc`).then((ps) => {
+    $('ls-pend').replaceChildren(...(ps.length ? ps.map(itemPend) : [el('p', {class: 'vazio'}, 'Nenhum projeto parado em comissão.')]));
+  }).catch(() => { $('ls-pend').replaceChildren(el('p', {class: 'vazio'}, 'Rode o SQL novo no Supabase para ver os pareceres pendentes.')); });
   const ms = await api(`materias_autor?select=id,tipo,numero,ano,ementa,data_apresentacao,situacao,etapa,ultima_tramitacao,norma&categoria=eq.Projeto&autor_id=eq.${ATUAL}&order=data_apresentacao.desc`);
   // situação
   const cont = ORDEM.map((s) => [s, ms.filter((m) => m.situacao === s).length]).filter(([, n]) => n);
@@ -215,6 +237,37 @@ async function proposicoes() {
     el('p', {}, [nome[m.primeiro_autor_id], `apresentada ${dataBR(m.data_apresentacao)}`, m.etapa && `em ${m.etapa}`, m.norma].filter(Boolean).join(' · ')))) : [el('p', {class: 'vazio'}, 'Nada encontrado.')]));
 }
 
+/* ---------- Comissões ---------- */
+function itemPend(m) {
+  const venc = m.vencido;
+  const fim = m.prazo_final ? dataBR(m.prazo_final) : '—';
+  const nome = (PARL.find((p) => p.autor_id === m.primeiro_autor_id) || {}).nome;
+  return el('div', {class: 'item'},
+    el('div', {class: 'top'}, el('span', {}, `${m.tipo} ${m.numero}/${m.ano}`),
+      el('span', {class: 'pill ' + (venc ? 'bad' : 'ok')}, venc ? `prazo vencido em ${fim}` : `prazo até ${fim}`)),
+    el('p', {}, m.ementa),
+    el('p', {}, [`Na ${m.unidade || m.etapa}`, `parado há ${m.dias_parado} dias (desde ${dataBR(m.ultima_tramitacao)})`, nome && `autor: ${nome}`, m.status_texto].filter(Boolean).join(' · ')));
+}
+async function comissoes() {
+  const q = ['select=*', 'order=dias_parado.desc', 'limit=500'];
+  if ($('c-quem').value === '1' && ATUAL) q.push(`primeiro_autor_id=eq.${ATUAL}`);
+  if ($('c-com').value) q.push(`unidade=eq.${encodeURIComponent($('c-com').value)}`);
+  if ($('c-sit').value) q.push(`vencido=is.${$('c-sit').value === 'v'}`);
+  const ps = await api(`pareceres_pendentes?${q.join('&')}`);
+  if (PRAZO != null) $('cap-com').textContent = `Projetos em tramitação parados em comissão temática. Prazo considerado: ${PRAZO} dias a partir da chegada à comissão (ajuste na tabela config do Supabase).`;
+  const por = {}, nomeCom = {}; ps.forEach((m) => { const k = m.etapa || m.unidade; nomeCom[k] = m.unidade || k; por[k] = por[k] || [0, 0]; por[k][0]++; if (m.vencido) por[k][1]++; });
+  const lin = Object.entries(por).sort((a, b) => b[1][0] - a[1][0]); const mx = Math.max(1, ...lin.map((x) => x[1][0]));
+  $('c-resumo').replaceChildren(...lin.map(([k, [n, v]]) => el('div', {class: 'b'}, el('span', {title: nomeCom[k]}, k), el('div', {class: 't', style: `width:${100 * n / mx}%`}), el('span', {title: `${v} vencido(s)`}, v ? `${n} (${v}!)` : `${n}`))));
+  const venc = ps.filter((m) => m.vencido).length;
+  $('c-n').textContent = ps.length ? `${ps.length} projeto(s) aguardando parecer · ${venc} com prazo vencido` : '';
+  $('ls-com').replaceChildren(...(ps.length ? ps.map(itemPend) : [el('p', {class: 'vazio'}, 'Nenhum projeto parado em comissão com esses filtros.')]));
+}
+async function listaComissoes() {
+  const ps = await api('pareceres_pendentes?select=unidade');
+  const nomes = [...new Set(ps.map((p) => p.unidade).filter(Boolean))].sort();
+  $('c-com').replaceChildren(new Option('Todas as comissões', ''), ...nomes.map((n) => new Option(n, n)));
+}
+
 /* ---------- Novidades ---------- */
 async function novidades() {
   const ev = await api('eventos?select=descricao,criado_em,autor_id&order=criado_em.desc&limit=60');
@@ -231,6 +284,7 @@ function abrir(tab) {
   if (tab === 'ranking') ranking();
   if (tab === 'proposicoes') proposicoes().catch((e) => erro(e.message));
   if (tab === 'novidades') novidades().catch((e) => erro(e.message));
+  if (tab === 'comissoes') comissoes().catch((e) => erro(e.message));
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach((b) => b.onclick = () => abrir(b.dataset.tab));
@@ -244,22 +298,9 @@ async function iniciar() {
     PARL = parl; RANK = rank.map((r) => ({...r, pontos: +r.pontos}));
     if (col[0]) $('atualizado').textContent = `Câmara Municipal de Manaus · dados do SAPL atualizados em ${new Date(col[0].fim).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'})}`;
     else $('atualizado').textContent = 'Câmara Municipal de Manaus · aguardando a primeira coleta';
-    $('regra').textContent = 'Regra: ' + pesos.map((p) => `${p.descricao} = ${String(p.peso).replace('.', ',')} pt`).join(' · ') + '. Só conta o autor principal (coautoria não entra); projetos apresentados desde 2025. Requerimentos, indicações e moções não entram no ranking.';
+    $('regra').textContent = 'Regra: ' + pesos.map((p) => `${p.descricao} = ${String(p.peso).replace('.', ',')} pt`).join(' · ') + '. Só conta o autor principal (coautoria não entra); projetos e normas do ano corrente. Requerimentos, indicações e moções não entram no ranking.';
     const comDados = PARL.filter((p) => RANK.some((r) => r.autor_id === p.autor_id));
     const ops = comDados.map((p) => new Option(p.nome + (p.ativo === false ? ' (fora de exercício)' : ''), p.autor_id));
     $('sel-vereador').replaceChildren(...ops);
     $('f-autor').replaceChildren(new Option('Todos os vereadores', ''), ...comDados.map((p) => new Option(p.nome, p.autor_id)));
-    let ini = CFG.VEREADOR_PADRAO; try { ini = +localStorage.getItem('vereador') || ini; } catch (e) {}
-    if (!comDados.some((p) => p.autor_id === +ini)) ini = comDados[0] && comDados[0].autor_id;
-    if (ini) { $('sel-vereador').value = ini; await visao(ini); }
-    $('sel-vereador').onchange = (e) => visao(e.target.value).catch((x) => erro(x.message));
-    ['rank-ordem', 'rank-ativos'].forEach((id) => $(id).onchange = ranking);
-    ['f-autor', 'f-cat', 'f-sit'].forEach((id) => $(id).onchange = () => proposicoes().catch((x) => erro(x.message)));
-    $('f-busca').oninput = () => { clearTimeout(timer); timer = setTimeout(() => proposicoes().catch((x) => erro(x.message)), 350); };
-  } catch (e) { erro('Não foi possível ler o banco de dados: ' + e.message + '. Confira o config.js e se o schema.sql foi rodado.'); }
-}
-iniciar();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-</script>
-</body>
-</html>
+    let ini = CFG.VEREADOR_PADRAO; try { ini = +localStorage.getItem('vereador') || ini; } catch (e)
