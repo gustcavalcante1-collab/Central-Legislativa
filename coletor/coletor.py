@@ -254,7 +254,7 @@ def main():
     print(f"{len(normas)} normas ligadas a matérias")
 
     # 4. Estado anterior (para detectar mudanças)
-    antes = {m["id"]: m for m in supa_select("materias", "id,situacao,etapa,ultima_tramitacao,status_texto,primeiro_autor_id")}
+    antes = {m["id"]: m for m in supa_select("materias", "id,situacao,etapa,unidade,ultima_tramitacao,status_texto,primeiro_autor_id")}
     primeira_carga = not antes
 
     # 5. Matérias e autorias de cada vereador
@@ -276,6 +276,14 @@ def main():
                 materias.setdefault(m["id"], m)
         except Exception as e:
             erros.append(f"Autor {aid} ({a.get('nome')}): {e}")
+    # Projetos antigos que viraram norma no período também entram (ex.: lei de 2026 vinda de PL de 2022)
+    autores_de = {mid for (mid, _a) in autorias}
+    for mid in normas:
+        if mid in autores_de and mid not in materias:
+            try:
+                materias[mid] = sapl(f"/api/materia/materialegislativa/{mid}/")
+            except Exception as e:
+                erros.append(f"Matéria {mid}: {e}")
     # Primeiro autor: quem o SAPL marcou como primeiro; se ninguém (ou mais de um) foi marcado,
     # vale quem foi cadastrado primeiro na matéria.
     primeiro = {}
@@ -301,10 +309,11 @@ def main():
                "atualizado_em": inicio.isoformat(),
                # todas as linhas levam as mesmas colunas; sem nova leitura, fica o valor anterior
                "situacao": ant.get("situacao"), "etapa": ant.get("etapa") or "",
-               "status_texto": ant.get("status_texto"), "ultima_tramitacao": ant.get("ultima_tramitacao")}
+               "status_texto": ant.get("status_texto"), "ultima_tramitacao": ant.get("ultima_tramitacao"),
+               "unidade": ant.get("unidade") or ""}
         if row["primeiro_autor_id"] is None:
             row["primeiro_autor_id"] = ant.get("primeiro_autor_id")
-        if row["data_apresentacao"] and row["data_apresentacao"] < DESDE and not m.get("em_tramitacao"):
+        if row["data_apresentacao"] and row["data_apresentacao"] < DESDE and not m.get("em_tramitacao") and mid not in normas:
             continue  # antiga e já encerrada: fica de fora
         precisa = cat == "Projeto" and (m.get("em_tramitacao") or not ant.get("situacao") or mid in normas)
         if precisa:
@@ -317,7 +326,8 @@ def main():
                 partes = (tr.get("__str__") or "").split(" | ")
                 status = partes[1] if len(partes) >= 3 else (tr.get("texto") or "")[:200]
                 row.update({"status_texto": status, "ultima_tramitacao": tr.get("data_tramitacao"),
-                            "etapa": sigla_unidade(unidades.get(tr.get("unidade_tramitacao_destino"), ""))})
+                            "etapa": sigla_unidade(unidades.get(tr.get("unidade_tramitacao_destino"), "")),
+                            "unidade": unidades.get(tr.get("unidade_tramitacao_destino"), "")})
                 row["situacao"] = situacao(m, status, row["norma"])
             else:
                 row["situacao"] = ant.get("situacao") or situacao(m, "", row["norma"])
@@ -327,6 +337,7 @@ def main():
             row["situacao"] = "Apresentada"
         if row.get("situacao") != "Em tramitação":
             row["etapa"] = ""
+            row["unidade"] = ""
         linhas.append(row)
 
         # mudanças
