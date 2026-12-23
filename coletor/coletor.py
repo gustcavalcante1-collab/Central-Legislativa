@@ -437,9 +437,17 @@ def main():
                 erros.append(f"Matéria {mid}: {e}")
     # Primeiro autor: quem o SAPL marcou como primeiro; se ninguém (ou mais de um) foi marcado,
     # vale quem foi cadastrado primeiro na matéria.
+       # A lista de autorias do SAPL vem incompleta; a própria matéria traz a lista de autores, em ordem.
+    posicao = {}
+    for mid, m in materias.items():
+        for pos, a in enumerate(m.get("autores") or []):
+            a = a.get("id") if isinstance(a, dict) else a
+            if isinstance(a, int):
+                autorias.setdefault((mid, a), False)
+                posicao[(mid, a)] = pos
     primeiro = {}
     for (mid, aid), p in autorias.items():
-        chave = (0 if p else 1, ordem_autoria.get((mid, aid), 0))
+        chave = (0 if p else 1, posicao.get((mid, aid), 999), ordem_autoria.get((mid, aid), 0))
         if mid not in primeiro or chave < primeiro[mid][0]:
             primeiro[mid] = (chave, aid)
     primeiro = {mid: aid for mid, (_, aid) in primeiro.items()}
