@@ -12,6 +12,7 @@ Variáveis de ambiente (cadastradas como "secrets" no GitHub):
   MONITORAR             opcional: ids de autor no SAPL separados por vírgula (ex.: 49)
   DESDE                 opcional: data inicial, padrão 2025-01-01
   SAPL_BASE             opcional: padrão https://sapl.cmm.am.gov.br
+  AVISAR_DIAS           opcional: dias de antecedência dos avisos do calendário, padrão 7,1,0
 """
 import os, sys, time, datetime as dt
 import requests
@@ -190,6 +191,147 @@ def avisar(texto):
             erros.append(f"Telegram: {e}")
 
 
+
+# ---------------------------------------------------------------- calendário de publicações
+PASTA_CALENDARIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "calendario")
+AVISAR_DIAS = [int(x) for x in os.environ.get("AVISAR_DIAS", "7,1,0").split(",") if x.strip().isdigit()]
+DIAS_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+_IGNORAR = {"DOMINGO", "SEGUNDA-FEIRA", "TERÇA-FEIRA", "QUARTA-FEIRA", "QUINTA-FEIRA", "SEXTA-FEIRA", "SÁBADO",
+            "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO",
+            "NOVEMBRO", "DEZEMBRO", "DATA", "EVENTO", "DESCRIÇÃO", "FORMATO", "DIA"}
+
+
+_NAO_E_EVENTO = ("AS PUBLICAÇÕES", "ANOTAÇ", "NÃO HÁ NADA", "NAO HA NADA", "OBS")
+
+
+def _texto(c):
+    return " ".join(str(c).split()) if c is not None else ""
+
+
+def _data(c):
+    if isinstance(c, dt.datetime):
+        return c.date()
+    if isinstance(c, dt.date):
+        return c
+    if isinstance(c, str):
+        t = c.strip()
+        for f in ("%d/%m/%Y", "%Y-%m-%d", "%d/%m/%y", "%d-%m-%Y"):
+            try:
+                return dt.datetime.strptime(t, f).date()
+            except ValueError:
+                pass
+    return None
+
+
+def _formato(t):
+    t = t.upper()
+    f = []
+    if "LEI" in t:
+        f.append("Cita lei")
+    if "POST" in t or "CARROSSEL" in t or "CARROCEL" in t or "VÍDEO" in t or "VIDEO" in t:
+        f.append("Post")
+    if "TRIBUNA" in t or "PRONUNCIAMENTO" in t or "SESSÃO" in t:
+        f.append("Plenário")
+    if "PANFLETAGEM" in t or "REUNIÃO" in t or "VISITA" in t:
+        f.append("Ação presencial")
+    return ", ".join(f) or "Data comemorativa"
+
+
+def _linhas_planilha(caminho):
+    """Devolve as linhas (listas de células) de uma planilha .xlsx ou .csv."""
+    if caminho.lower().endswith(".csv"):
+        import csv
+        with open(caminho, encoding="utf-8-sig", errors="replace") as f:
+            amostra = f.read(2048); f.seek(0)
+            sep = ";" if amostra.count(";") > amostra.count(",") else ","
+            return [[c for c in r] for r in csv.reader(f, delimiter=sep)]
+    import openpyxl
+    wb = openpyxl.load_workbook(caminho, data_only=True, read_only=True)
+    linhas = []
+    for ws in wb.worksheets:
+        linhas += [list(r) for r in ws.iter_rows(values_only=True)]
+    return linhas
+
+
+def ler_calendario():
+    """Lê todas as planilhas da pasta calendario/.
+    Aceita o calendário em grade (uma linha com as datas da semana e, embaixo, o que publicar em cada dia)
+    e também uma tabela simples (uma coluna com a data e outra com o evento)."""
+    eventos = {}
+    if not os.path.isdir(PASTA_CALENDARIO):
+        return []
+    for nome in sorted(os.listdir(PASTA_CALENDARIO)):
+        if not nome.lower().endswith((".xlsx", ".csv")) or nome.startswith("~$"):
+            continue
+        try:
+            linhas = _linhas_planilha(os.path.join(PASTA_CALENDARIO, nome))
+        except Exception as e:
+            erros.append(f"Calendário {nome}: {e}")
+            continue
+        semana = None
+        for r in linhas:
+            datas = [(j, _data(c)) for j, c in enumerate(r) if _data(c)]
+            textos = [(j, _texto(c)) for j, c in enumerate(r)
+                      if isinstance(c, str) and _texto(c) and not _data(c) and _texto(c).upper() not in _IGNORAR]
+            textos = [(j, t) for j, t in textos if not t.upper().startswith(_NAO_E_EVENTO)]
+            if datas and textos:                       # tabela simples: data e evento na mesma linha
+                d = datas[0][1]
+                t = " — ".join(x for _, x in textos)
+                eventos[(d, t)] = nome
+                continue
+            if len(datas) >= 3:                        # linha de datas de uma semana (grade)
+                semana = {j: d for j, d in datas}
+                continue
+            if semana:
+                for j, t in textos:
+                    if j in semana and not t.upper().startswith(_NAO_E_EVENTO):
+                        eventos[(semana[j], t)] = nome
+    out = []
+    for (d, t), nome in sorted(eventos.items(), key=lambda x: (x[0][0], x[0][1])):
+        import hashlib
+        out.append({"id": hashlib.md5(f"{d.isoformat()}|{t.upper()}".encode()).hexdigest()[:16],
+                    "data": d.isoformat(), "evento": t, "formato": _formato(t), "arquivo": nome})
+    return out
+
+
+def calendario_e_avisos(hoje=None):
+    """Grava o calendário no Supabase e manda os avisos do dia (7 dias antes, 1 dia antes e no dia)."""
+    from zoneinfo import ZoneInfo
+    hoje = hoje or dt.datetime.now(ZoneInfo("America/Manaus")).date()
+    eventos = ler_calendario()
+    if eventos:
+        supa_upsert("calendario", eventos, "id")
+        ids = ",".join(f'"{e["id"]}"' for e in eventos)
+        r = http.delete(f"{SUPA}/rest/v1/calendario?id=not.in.({ids})", headers=supa_headers(), timeout=60)
+        if r.status_code >= 300:
+            erros.append(f"Calendário (limpeza): {r.status_code} {r.text[:200]}")
+    print(f"Calendário: {len(eventos)} datas lidas da pasta calendario/")
+    if not eventos:
+        return
+    salvos = {c["id"]: c for c in supa_select("calendario", "id,data,evento,avisado_7,avisado_1,avisado_0")}
+    blocos, marcar = {}, []
+    for c in salvos.values():
+        d = dt.date.fromisoformat(c["data"][:10])
+        falta = (d - hoje).days
+        for n in AVISAR_DIAS:
+            campo = f"avisado_{n}" if n in (7, 1, 0) else None
+            if campo and falta == n and not c.get(campo):
+                quando = "HOJE" if n == 0 else ("AMANHÃ" if n == 1 else f"em {n} dias")
+                rot = f"{quando} ({d:%d/%m}, {DIAS_SEMANA[d.weekday()]})"
+                blocos.setdefault(rot, []).append(c["evento"])
+                marcar.append({"id": c["id"], campo: True})
+    if blocos:
+        texto = "📅 Calendário de publicações — Ver. Prof. Samuel\n"
+        for rot in sorted(blocos, key=lambda x: (0 if x.startswith("HOJE") else 1 if x.startswith("AMANHÃ") else 2)):
+            texto += f"\n{rot}:\n" + "\n".join(f"• {e}" for e in blocos[rot]) + "\n"
+        avisar(texto)
+        for m in marcar:
+            r = http.patch(f"{SUPA}/rest/v1/calendario?id=eq.{m['id']}", json={k: v for k, v in m.items() if k != "id"},
+                           headers=supa_headers({"Prefer": "return=minimal"}), timeout=60)
+            if r.status_code >= 300:
+                erros.append(f"Calendário (marcar aviso): {r.status_code}")
+        print(f"Calendário: {len(marcar)} aviso(s) enviado(s)")
+
 # ---------------------------------------------------------------- coleta
 def main():
     if os.environ.get("SO_TESTAR_AVISO") == "sim":
@@ -198,6 +340,15 @@ def main():
         return
     if not (SUPA and KEY):
         sys.exit("Defina SUPABASE_URL e SUPABASE_SERVICE_KEY.")
+    try:
+        calendario_e_avisos()
+    except Exception as e:
+        erros.append(f"Calendário: {e}")
+        print("AVISO: calendário —", e)
+    if os.environ.get("SO_CALENDARIO") == "true":
+        for e in erros:
+            print("AVISO:", e)
+        return
     inicio = dt.datetime.now(dt.timezone.utc)
     ano0, ano1 = int(DESDE[:4]), inicio.year
     print(f"Coleta iniciada {inicio:%d/%m/%Y %H:%M} UTC — desde {DESDE}")
