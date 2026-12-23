@@ -3,6 +3,9 @@ name: Coletor SAPL
 on:
   schedule:
     - cron: "17 */6 * * *"   # a cada 6 horas (horário UTC)
+  push:
+    paths:
+      - "calendario/**"       # ao subir uma planilha nova do calendário, ela é lida na hora
   workflow_dispatch:          # permite rodar na hora pelo botão "Executar fluxo de trabalho"
     inputs:
       teste:
@@ -10,7 +13,7 @@ on:
         default: "não"
 
 concurrency:
-  group: coletor
+  group: ${{ github.event_name == 'push' && 'calendario' || 'coletor' }}
   cancel-in-progress: false
 
 jobs:
@@ -34,3 +37,4 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MONITORAR: ${{ vars.MONITORAR }}
+          SO_CALENDARIO: ${{ github.event_name == 'push' }}
