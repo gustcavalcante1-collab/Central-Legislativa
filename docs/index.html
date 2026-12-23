@@ -284,7 +284,8 @@ async function visao(autorId) {
     tile(r.aguardando_sancao, 'Aguardando sanção', 'aprovados, esperando o Executivo', '✍️'),
     tile(r.requerimentos, 'Requerimentos*', 'Câmara Digital', '📨'),
     tile(r.indicacoes, 'Indicações*', 'Câmara Digital', '📌'),
-    tile(r.mocoes, 'Moções*', 'Câmara Digital', '🏅'));
+        tile(r.mocoes, 'Moções*', 'Câmara Digital', '🏅'),
+    tile(r.oficios, 'Ofícios*', 'protocolados', '📮'));
   api(`lancamentos?select=mes&autor_id=eq.${ATUAL}&order=mes.desc&limit=1`).then((l) => {
     $('fonte-manual').textContent = l[0] ? `* Lançados pelo gabinete a partir do Câmara Digital, até ${MESES[+l[0].mes.slice(5, 7) - 1]}/${l[0].mes.slice(0, 4)}.` : '* Ainda não lançados pelo gabinete (Câmara Digital).';
   }).catch(() => { $('fonte-manual').textContent = ''; });
