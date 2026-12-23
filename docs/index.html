@@ -34,12 +34,12 @@ select,input{font:inherit;width:100%;padding:10px;border:1px solid var(--line);b
 .legend b{color:var(--fg);margin-right:3px}
 .bars .b{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
 .bars .b span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--muted)}
-.bars .t{height:16px;border-radius:4px;background:var(--accent)}
+.bars .t{height:16px;border-radius:0 4px 4px 0;background:var(--s-blue,var(--accent))}
 .cols{display:flex;align-items:flex-end;gap:3px;height:140px;padding-top:16px}
 .cols .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--muted)}
-.cols .c div{width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:1px}
+.cols .c div{width:100%;background:var(--s-blue,var(--accent));border-radius:3px 3px 0 0;min-height:1px}
 .cols .c em{font-style:normal;color:var(--fg);font-size:11px}
-.cols-lab{display:flex;gap:3px;font-size:10px;color:var(--muted)}.cols-lab span{flex:1;text-align:center;overflow:hidden}
+.cols-lab{display:flex;gap:3px;font-size:10px;color:var(--muted)}.cols-lab span{flex:1;text-align:left;overflow:visible;white-space:nowrap;width:0}
 .item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}
 .item .top{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
 .item p{margin:3px 0 0;font-size:13px;color:var(--muted)}
@@ -57,6 +57,62 @@ nav svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 .vazio{color:var(--muted);font-size:13px;padding:8px 0}
 .aviso{background:#fff4e0;color:#6b4300;border-radius:10px;padding:12px;font-size:13px}
 section[hidden]{display:none}
+
+/* ---- Visão geral (painel) ---- */
+:root{--s-blue:#257de0;--s-orange:#f47230;--s-green:#008a17;--s-red:#dc3c3d;--s-grey:#a3a9b1;--st-good:#0aac23;--st-warn:#fbb315;--st-crit:#dc3c3d;--grid:#e7e7e7}
+@media (prefers-color-scheme:dark){:root{--s-blue:#338ced;--s-orange:#e76624;--s-green:#0aac23;--s-red:#eb6263;--s-grey:#5d646d;--grid:#303030}}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:820px){.grid2{grid-template-columns:1fr 1fr}.span2{grid-column:1/-1}}
+.grid2>.card{margin-bottom:0}
+.sec-t{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 2px 8px}
+.hero{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:820px){.hero{grid-template-columns:260px 1fr}}
+.hero .pos-big{font-family:Georgia,serif;font-size:54px;line-height:1;color:var(--fg)}
+.hero .pos-big small{font-size:20px;color:var(--muted);font-family:system-ui,sans-serif}
+.hero .pts{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--s-blue) 14%,transparent);color:var(--fg);font-weight:600;font-size:13px}
+.hero .regra{font-size:12px;color:var(--muted);margin-top:8px}
+.rk{display:grid;grid-template-columns:26px minmax(90px,160px) 1fr 44px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.rk .p{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.rk .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .tr{height:14px;background:transparent;position:relative}
+.rk .br{height:14px;border-radius:0 4px 4px 0;background:var(--s-grey);min-width:2px}
+.rk .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--fg)}
+.rk.me .n,.rk.me .v,.rk.me .p{font-weight:700;color:var(--fg)}
+.rk.me .br{background:var(--s-blue)}
+.rk-gap{font-size:12px;color:var(--muted);padding:2px 0 2px 34px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.tile .num{font-family:Georgia,serif;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .lab{font-size:13px;color:var(--fg);margin-top:4px;font-weight:600}
+.tile .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.tile .ic{font-size:18px;float:right;opacity:.7}
+.stbar{display:flex;height:30px;gap:2px;border-radius:6px;overflow:hidden}
+.stbar div{min-width:3px}
+.stleg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px;margin-top:12px;font-size:13px}
+.stleg span{display:flex;align-items:center;gap:7px}
+.stleg i{width:12px;height:12px;border-radius:3px;flex:none}
+.stleg b{font-variant-numeric:tabular-nums;min-width:22px}
+.sem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.sem>div{border-radius:10px;padding:12px;border:1px solid var(--line);border-left-width:6px}
+.sem .num{font-family:Georgia,serif;font-size:30px;line-height:1}
+.sem .lab{font-size:12px;margin-top:4px;color:var(--fg);font-weight:600}
+.sem .crit{border-left-color:var(--st-crit)}.sem .warn2{border-left-color:var(--st-warn)}.sem .good{border-left-color:var(--st-good)}
+.pz{padding:10px 0;border-top:1px solid var(--line)}
+.pz .top{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
+.pz .em{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.pz .trk{height:10px;border-radius:5px;background:var(--grid);overflow:hidden}
+.pz .fill{height:100%;border-radius:5px}
+.pz .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.cal{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.cal .dia{text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 0;line-height:1.1}
+.cal .dia b{display:block;font-size:20px;font-family:Georgia,serif;font-weight:400}
+.cal .dia span{font-size:11px;color:var(--muted);text-transform:uppercase}
+.cal .ev{font-size:14px;font-weight:600}
+.cal .fm{font-size:12px;color:var(--muted);margin-top:2px}
+.cal .qd{font-size:12px;font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -66,13 +122,47 @@ section[hidden]{display:none}
 
   <section id="visao">
     <div class="card"><select id="sel-vereador" aria-label="Vereador"></select></div>
-    <div class="kpis" id="kpis"></div>
-    <p class="cap" id="fonte-manual" style="margin:-4px 0 12px"></p>
-    <div class="card"><h2>Onde estão os projetos</h2><p class="cap">Projetos de autoria própria (sem coautoria), incluindo antigos ainda em tramitação, por situação</p><div id="ch-situacao"></div></div>
-    <div class="card"><h2>Aguardando parecer nas comissões</h2><p class="cap" id="cap-pend">Projetos parados em comissão e prazo para o parecer</p><div id="ls-pend"></div></div>
-    <div class="card"><h2>Há mais tempo sem movimentação</h2><p class="cap">Projetos em tramitação, dias desde a última tramitação</p><div id="ls-parados"></div></div>
-    <div class="card"><h2>Em tramitação, por etapa</h2><p class="cap">Órgão em que cada projeto está agora</p><div class="bars" id="ch-etapa"></div></div>
-    <div class="card"><h2>Apresentados por mês</h2><p class="cap">Projetos de autoria própria (sem coautoria)</p><div id="ch-mes"></div></div>
+
+    <div class="card hero">
+      <div>
+        <div class="cap" style="margin:0 0 6px">Posição no ranking de produtividade</div>
+        <div class="pos-big" id="h-pos">—</div>
+        <div class="pts" id="h-pts">0 pontos</div>
+        <div class="regra" id="h-regra"></div>
+      </div>
+      <div>
+        <div class="cap" style="margin:0 0 6px" id="h-rk-cap">Os 10 primeiros, por pontos</div>
+        <div id="h-rk" role="img"></div>
+      </div>
+    </div>
+
+    <div class="sec-t" id="t-prod">Produção do ano</div>
+    <div class="tiles" id="tiles-prod"></div>
+    <p class="cap" id="fonte-manual" style="margin:8px 2px 0"></p>
+
+    <div class="sec-t">Controle de prazos de parecer nas comissões</div>
+    <div class="card">
+      <div class="sem" id="sem"></div>
+      <p class="cap" id="cap-pend">Projetos do vereador parados em comissão. A barra mostra quanto do prazo já passou.</p>
+      <div id="ls-pend"></div>
+    </div>
+
+    <div id="bloco-cal" hidden>
+      <div class="sec-t">Calendário de publicações</div>
+      <div class="card">
+        <div class="sem" id="cal-sem"></div>
+        <p class="cap" id="cal-cap">Datas planejadas pelo gabinete para os próximos 45 dias. O WhatsApp avisa 7 dias antes, na véspera e no dia.</p>
+        <div id="ls-cal"></div>
+      </div>
+    </div>
+
+    <div class="sec-t">Situação dos projetos</div>
+    <div class="grid2">
+      <div class="card span2"><h2>Onde estão os projetos</h2><p class="cap">Projetos de autoria própria, incluindo antigos ainda em tramitação</p><div id="ch-situacao"></div></div>
+      <div class="card"><h2>Em tramitação, por órgão</h2><p class="cap">Onde cada projeto está agora</p><div class="bars" id="ch-etapa"></div></div>
+      <div class="card"><h2>Apresentados por mês</h2><p class="cap">Projetos de autoria própria</p><div id="ch-mes"></div></div>
+      <div class="card span2"><h2>Há mais tempo sem movimentação</h2><p class="cap">Projetos em tramitação, dias desde a última tramitação</p><div id="ls-parados"></div></div>
+    </div>
   </section>
 
   <section id="ranking" hidden>
@@ -144,6 +234,7 @@ const COR = {'Em tramitação': 'var(--accent)', 'Aguardando sanção': 'var(--w
 const PILL = {'Aguardando sanção': 'warn', 'Veto pendente': 'bad', 'Aprovada (norma publicada)': 'ok', 'Arquivada': 'mut', 'Encerrada': 'mut'};
 const ANO = new Date().getFullYear();
 let PRAZO = null;
+let REGRA_CURTA = '';
 const ORDEM = ['Em tramitação', 'Aguardando sanção', 'Veto pendente', 'Aprovada (norma publicada)', 'Arquivada', 'Encerrada'];
 
 async function api(caminho) {
@@ -158,45 +249,119 @@ function erro(msg) { $('erro').replaceChildren(el('div', {class: 'aviso card'}, 
 let PARL = [], RANK = [], ATUAL = null;
 
 /* ---------- Visão geral ---------- */
+const SIT_COR = {'Em tramitação': 'var(--s-blue)', 'Aguardando sanção': 'var(--s-orange)', 'Veto pendente': 'var(--s-red)', 'Aprovada (norma publicada)': 'var(--s-green)', 'Arquivada': 'var(--s-grey)', 'Encerrada': 'var(--s-grey)'};
+const fmt = (n) => (+n || 0).toLocaleString('pt-BR');
+function rankingAtivos() { return RANK.filter((r) => r.ativo !== false).sort((a, b) => b.pontos - a.pontos || b.projetos - a.projetos); }
+function linhaRank(r, i, max) {
+  return el('div', {class: 'rk' + (r.autor_id === ATUAL ? ' me' : ''), title: `${r.nome}: ${fmt(r.pontos)} pontos · ${r.projetos} projetos · ${r.aprovados} normas`},
+    el('span', {class: 'p'}, `${i + 1}º`), el('span', {class: 'n'}, r.nome),
+    el('span', {class: 'tr'}, el('div', {class: 'br', style: `width:${max ? 100 * r.pontos / max : 0}%`})),
+    el('span', {class: 'v'}, fmt(r.pontos)));
+}
+function tile(num, lab, sub, ic) {
+  return el('div', {class: 'tile'}, ic ? el('span', {class: 'ic', 'aria-hidden': 'true'}, ic) : null, el('div', {class: 'num'}, num ?? 0), el('div', {class: 'lab'}, lab), sub ? el('div', {class: 'sub'}, sub) : null);
+}
 async function visao(autorId) {
   ATUAL = +autorId;
   try { localStorage.setItem('vereador', ATUAL); } catch (e) {}
   const r = RANK.find((x) => x.autor_id === ATUAL) || {};
-  const kp = [[`Projetos apresentados em ${ANO}`, r.projetos], ['Em tramitação', r.em_tramitacao], [`Aprovados em ${ANO} (viraram norma)`, r.aprovados],
-              ['Aguardando sanção', r.aguardando_sancao], [`Requerimentos em ${ANO}*`, r.requerimentos], [`Indicações em ${ANO}*`, r.indicacoes], [`Moções em ${ANO}*`, r.mocoes],
-              ['Posição no ranking', posicao(ATUAL)], ['Pontos', r.pontos != null ? (+r.pontos).toLocaleString('pt-BR') : 0]];
-  $('kpis').replaceChildren(...kp.map(([l, v]) => el('div', {class: 'kpi'}, el('b', {}, v ?? 0), el('span', {}, l))));
+  // 1) Ranking
+  const lista = rankingAtivos(); const pos = lista.findIndex((x) => x.autor_id === ATUAL);
+  $('h-pos').replaceChildren(pos < 0 ? '—' : `${pos + 1}º`, el('small', {}, pos < 0 ? '' : ` de ${lista.length}`));
+  $('h-pts').textContent = `${fmt(r.pontos)} pontos`;
+  $('h-regra').textContent = REGRA_CURTA;
+  const max = lista.length ? lista[0].pontos : 0;
+  const linhas = lista.slice(0, 10).map((x, i) => linhaRank(x, i, max));
+  if (pos >= 10) { linhas.push(el('div', {class: 'rk-gap'}, '…')); linhas.push(linhaRank(lista[pos], pos, max)); }
+  $('h-rk').replaceChildren(...linhas);
+  $('h-rk').setAttribute('aria-label', `Ranking: ${lista.slice(0, 10).map((x, i) => `${i + 1}º ${x.nome} ${fmt(x.pontos)} pontos`).join('; ')}`);
+  // 2) Produção do ano
+  $('t-prod').textContent = `Produção em ${ANO}`;
+  $('tiles-prod').replaceChildren(
+    tile(r.projetos, 'Projetos apresentados', 'como autor principal', '📄'),
+    tile(r.aprovados, 'Normas publicadas', 'projetos que viraram lei, decreto ou resolução', '✅'),
+    tile(r.em_tramitacao, 'Em tramitação', 'inclui projetos de anos anteriores', '🔄'),
+    tile(r.aguardando_sancao, 'Aguardando sanção', 'aprovados, esperando o Executivo', '✍️'),
+    tile(r.requerimentos, 'Requerimentos*', 'Câmara Digital', '📨'),
+    tile(r.indicacoes, 'Indicações*', 'Câmara Digital', '📌'),
+    tile(r.mocoes, 'Moções*', 'Câmara Digital', '🏅'));
   api(`lancamentos?select=mes&autor_id=eq.${ATUAL}&order=mes.desc&limit=1`).then((l) => {
-    $('fonte-manual').textContent = l[0] ? `* Requerimentos, indicações e moções do ano: lançados pelo gabinete a partir do Câmara Digital, até ${MESES[+l[0].mes.slice(5, 7) - 1]}/${l[0].mes.slice(0, 4)}.` : '* Requerimentos, indicações e moções: ainda não lançados pelo gabinete (Câmara Digital).';
+    $('fonte-manual').textContent = l[0] ? `* Lançados pelo gabinete a partir do Câmara Digital, até ${MESES[+l[0].mes.slice(5, 7) - 1]}/${l[0].mes.slice(0, 4)}.` : '* Ainda não lançados pelo gabinete (Câmara Digital).';
   }).catch(() => { $('fonte-manual').textContent = ''; });
-  api(`pareceres_pendentes?select=*&primeiro_autor_id=eq.${ATUAL}&order=dias_parado.desc`).then((ps) => {
-    $('ls-pend').replaceChildren(...(ps.length ? ps.map(itemPend) : [el('p', {class: 'vazio'}, 'Nenhum projeto parado em comissão.')]));
-  }).catch(() => { $('ls-pend').replaceChildren(el('p', {class: 'vazio'}, 'Rode o SQL novo no Supabase para ver os pareceres pendentes.')); });
+  // 3) Prazos de parecer
+  api(`pareceres_pendentes?select=*&primeiro_autor_id=eq.${ATUAL}&order=prazo_final.asc`).then((ps) => {
+    const hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
+    const resta = (m) => Math.round((Date.parse(m.prazo_final + 'T00:00:00') - hoje0) / 864e5);
+    const venc = ps.filter((m) => m.vencido), breve = ps.filter((m) => !m.vencido && resta(m) <= 7), ok = ps.filter((m) => !m.vencido && resta(m) > 7);
+    $('sem').replaceChildren(
+      el('div', {class: 'crit'}, el('div', {class: 'num'}, venc.length), el('div', {class: 'lab'}, '⚠ Prazo vencido')),
+      el('div', {class: 'warn2'}, el('div', {class: 'num'}, breve.length), el('div', {class: 'lab'}, '⏳ Vence em até 7 dias')),
+      el('div', {class: 'good'}, el('div', {class: 'num'}, ok.length), el('div', {class: 'lab'}, '✓ Dentro do prazo')));
+    if (PRAZO != null) $('cap-pend').textContent = `Projetos do vereador parados em comissão. Prazo considerado: ${PRAZO} dias desde a chegada à comissão. A barra mostra quanto do prazo já passou.`;
+    const ordem = [...venc, ...breve, ...ok];
+    $('ls-pend').replaceChildren(...(ordem.length ? ordem.slice(0, 15).map((m) => {
+      const d = resta(m), total = PRAZO || 15, usado = Math.min(100, 100 * (total - d) / total);
+      const cor = m.vencido ? 'var(--st-crit)' : d <= 7 ? 'var(--st-warn)' : 'var(--st-good)';
+      const txt = m.vencido ? `⚠ vencido há ${-d} dia(s)` : d <= 7 ? `⏳ vence em ${d} dia(s)` : `✓ faltam ${d} dias`;
+      return el('div', {class: 'pz'},
+        el('div', {class: 'top'}, el('span', {}, `${m.tipo} ${m.numero}/${m.ano} · ${m.etapa || 'comissão'}`), el('span', {class: 'tag'}, el('i', {style: `background:${cor}`}), txt)),
+        el('div', {class: 'em'}, m.ementa),
+        el('div', {class: 'trk', title: `Prazo final ${dataBR(m.prazo_final)}`}, el('div', {class: 'fill', style: `width:${Math.max(3, usado)}%;background:${cor}`})),
+        el('div', {class: 'meta'}, el('span', {}, `Chegou em ${dataBR(m.ultima_tramitacao)} · ${m.unidade || ''}`), el('span', {}, `prazo ${dataBR(m.prazo_final)}`)));
+    }) : [el('p', {class: 'vazio'}, 'Nenhum projeto do vereador parado em comissão.')]),
+    ...(ordem.length > 15 ? [el('p', {class: 'cap', style: 'margin-top:8px'}, `Mais ${ordem.length - 15} na aba Comissões.`)] : []));
+  }).catch(() => { $('sem').replaceChildren(); $('ls-pend').replaceChildren(el('p', {class: 'vazio'}, 'Rode o código do banco no Supabase para ver os prazos de parecer.')); });
+  // 3b) Calendário de publicações (só do vereador do gabinete)
+  $('bloco-cal').hidden = ATUAL !== +CFG.VEREADOR_PADRAO;
+  if (ATUAL === +CFG.VEREADOR_PADRAO) {
+    const h = new Date(); const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const ate = new Date(h); ate.setDate(ate.getDate() + 45);
+    api(`calendario?select=data,evento,formato&data=gte.${iso(h)}&data=lte.${iso(ate)}&order=data.asc`).then((cs) => {
+      const h0 = Date.parse(iso(h) + 'T00:00:00');
+      const falta = (c) => Math.round((Date.parse(c.data + 'T00:00:00') - h0) / 864e5);
+      const sem7 = cs.filter((c) => falta(c) <= 7).length, mes = cs.filter((c) => falta(c) <= 30).length;
+      $('cal-sem').replaceChildren(
+        el('div', {class: 'warn2'}, el('div', {class: 'num'}, cs.filter((c) => falta(c) <= 1).length), el('div', {class: 'lab'}, '📣 Hoje e amanhã')),
+        el('div', {class: 'good'}, el('div', {class: 'num'}, sem7), el('div', {class: 'lab'}, '📅 Próximos 7 dias')),
+        el('div', {style: 'border-left-color:var(--s-blue)'}, el('div', {class: 'num'}, mes), el('div', {class: 'lab'}, '🗓 Próximos 30 dias')));
+      const DS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+      $('ls-cal').replaceChildren(...(cs.length ? cs.slice(0, 12).map((c) => {
+        const d = new Date(c.data + 'T00:00:00'), f = falta(c);
+        const qd = f === 0 ? 'HOJE' : f === 1 ? 'amanhã' : `em ${f} dias`;
+        const cor = f <= 1 ? 'var(--st-warn)' : f <= 7 ? 'var(--st-good)' : 'var(--s-grey)';
+        return el('div', {class: 'cal'},
+          el('div', {class: 'dia'}, el('b', {}, String(d.getDate()).padStart(2, '0')), el('span', {}, `${MESES[d.getMonth()]} · ${DS[d.getDay()]}`)),
+          el('div', {}, el('div', {class: 'ev'}, c.evento), el('div', {class: 'fm'}, c.formato || '')),
+          el('span', {class: 'tag qd'}, el('i', {style: `background:${cor}`}), qd));
+      }) : [el('p', {class: 'vazio'}, 'Nenhuma data planejada nos próximos 45 dias. Para carregar o calendário, suba a planilha na pasta calendario do GitHub.')]),
+      ...(cs.length > 12 ? [el('p', {class: 'cap', style: 'margin-top:8px'}, `E mais ${cs.length - 12} data(s) até ${dataBR(iso(ate))}.`)] : []));
+    }).catch(() => { $('ls-cal').replaceChildren(el('p', {class: 'vazio'}, 'Rode o código do banco no Supabase para ativar o calendário.')); });
+  }
+  // 4) Situação
   const ms = await api(`materias_autor?select=id,tipo,numero,ano,ementa,data_apresentacao,situacao,etapa,ultima_tramitacao,norma&categoria=eq.Projeto&autor_id=eq.${ATUAL}&order=data_apresentacao.desc`);
-  // situação
   const cont = ORDEM.map((s) => [s, ms.filter((m) => m.situacao === s).length]).filter(([, n]) => n);
-  const tot = ms.length;
+  const tot = cont.reduce((a, [, n]) => a + n, 0);
   $('ch-situacao').replaceChildren(
-    tot ? el('div', {class: 'stack', role: 'img', 'aria-label': cont.map(([s, n]) => `${s}: ${n}`).join(', ')}, ...cont.map(([s, n]) => el('div', {style: `flex:${n};background:${COR[s]}`, title: `${s}: ${n}`}))) : el('p', {class: 'vazio'}, 'Nenhum projeto encontrado.'),
-    el('div', {class: 'legend'}, ...cont.map(([s, n]) => el('span', {}, el('i', {style: `background:${COR[s]}`}), el('b', {}, n), s))));
+    tot ? el('div', {class: 'stbar', role: 'img', 'aria-label': cont.map(([s, n]) => `${s}: ${n}`).join(', ')}, ...cont.map(([s, n]) => el('div', {style: `flex:${n};background:${SIT_COR[s]}`, title: `${s}: ${n} (${Math.round(100 * n / tot)}%)`}))) : el('p', {class: 'vazio'}, 'Nenhum projeto encontrado.'),
+    el('div', {class: 'stleg'}, ...cont.map(([s, n]) => el('span', {}, el('i', {style: `background:${SIT_COR[s]}`}), el('b', {}, n), `${s} · ${Math.round(100 * n / tot)}%`))));
   // parados
   const hoje = new Date(); const h0 = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
   const par = ms.filter((m) => m.situacao === 'Em tramitação' && m.ultima_tramitacao)
-    .map((m) => ({...m, dias: Math.round((h0 - Date.parse(m.ultima_tramitacao)) / 864e5)})).sort((a, b) => b.dias - a.dias).slice(0, 10);
+    .map((m) => ({...m, dias: Math.round((h0 - Date.parse(m.ultima_tramitacao)) / 864e5)})).sort((a, b) => b.dias - a.dias).slice(0, 6);
   $('ls-parados').replaceChildren(...(par.length ? par.map((m) => el('div', {class: 'item'},
-    el('div', {class: 'top'}, el('span', {}, `${m.tipo} ${m.numero}/${m.ano}`), el('span', {class: m.dias > 180 ? 'bad' : ''}, `${m.dias} dias`)),
+    el('div', {class: 'top'}, el('span', {}, `${m.tipo} ${m.numero}/${m.ano}`), el('span', {class: 'tag'}, el('i', {style: `background:${m.dias > 180 ? 'var(--st-crit)' : m.dias > 60 ? 'var(--st-warn)' : 'var(--st-good)'}`}), `${m.dias} dias parado`)),
     el('p', {}, m.ementa), el('p', {}, `Está em: ${m.etapa || '—'} · última tramitação ${dataBR(m.ultima_tramitacao)}`))) : [el('p', {class: 'vazio'}, 'Nenhum projeto em tramitação.')]));
   // etapa
   const et = {}; ms.filter((m) => m.situacao === 'Em tramitação').forEach((m) => { const k = m.etapa || '—'; et[k] = (et[k] || 0) + 1; });
   const ets = Object.entries(et).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...ets.map((e) => e[1]));
-  $('ch-etapa').replaceChildren(...(ets.length ? ets.map(([k, n]) => el('div', {class: 'b'}, el('span', {title: k}, k), el('div', {class: 't', style: `width:${100 * n / mx}%`}), el('span', {}, n))) : [el('p', {class: 'vazio'}, '—')]));
-  // por mês
+  $('ch-etapa').replaceChildren(...(ets.length ? ets.map(([k, n]) => el('div', {class: 'b', title: `${k}: ${n} projeto(s)`}, el('span', {title: k}, k), el('div', {class: 't', style: `width:${100 * n / mx}%`}), el('span', {}, n))) : [el('p', {class: 'vazio'}, '—')]));
+  // por mês (ano corrente e anterior)
   const porMes = {}; ms.forEach((m) => { const k = (m.data_apresentacao || '').slice(0, 7); if (k) porMes[k] = (porMes[k] || 0) + 1; });
-  const meses = []; const ini = new Date(2025, 0, 1);
+  const meses = []; const ini = new Date(ANO - 1, 0, 1);
   for (let d = new Date(ini); d <= hoje; d.setMonth(d.getMonth() + 1)) meses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
   const mm = Math.max(1, ...meses.map((k) => porMes[k] || 0)); const passo = Math.ceil(meses.length / 8);
   $('ch-mes').replaceChildren(
-    el('div', {class: 'cols', role: 'img', 'aria-label': 'Projetos apresentados por mês'}, ...meses.map((k) => el('div', {class: 'c', title: `${k}: ${porMes[k] || 0}`}, porMes[k] ? el('em', {}, porMes[k]) : null, el('div', {style: `height:${100 * (porMes[k] || 0) / mm}%`})))),
+    el('div', {class: 'cols', role: 'img', 'aria-label': 'Projetos apresentados por mês'}, ...meses.map((k) => el('div', {class: 'c', title: `${MESES[+k.slice(5) - 1]}/${k.slice(0, 4)}: ${porMes[k] || 0} projeto(s)`}, porMes[k] ? el('em', {}, porMes[k]) : null, el('div', {style: `height:${100 * (porMes[k] || 0) / mm}%`})))),
     el('div', {class: 'cols-lab'}, ...meses.map((k, i) => el('span', {}, i % passo === 0 ? `${MESES[+k.slice(5) - 1]}/${k.slice(2, 4)}` : ''))));
 }
 function posicao(id) {
@@ -299,8 +464,25 @@ async function iniciar() {
     if (col[0]) $('atualizado').textContent = `Câmara Municipal de Manaus · dados do SAPL atualizados em ${new Date(col[0].fim).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'})}`;
     else $('atualizado').textContent = 'Câmara Municipal de Manaus · aguardando a primeira coleta';
     $('regra').textContent = 'Regra: ' + pesos.map((p) => `${p.descricao} = ${String(p.peso).replace('.', ',')} pt`).join(' · ') + '. Só conta o autor principal (coautoria não entra); projetos e normas do ano corrente. Requerimentos, indicações e moções não entram no ranking.';
+    REGRA_CURTA = 'Como se calcula: ' + pesos.map((p) => `${String(p.peso).replace('.', ',')} pt por ${p.indicador === 'aprovado' ? 'norma publicada' : 'projeto apresentado'}`).join(' + ') + ` em ${ANO}, só como autor principal.`;
+    try { const c = await api('config?select=chave,valor'); const p = c.find((x) => x.chave === 'prazo_parecer_dias'); if (p) PRAZO = +p.valor; } catch (e) {}
     const comDados = PARL.filter((p) => RANK.some((r) => r.autor_id === p.autor_id));
     const ops = comDados.map((p) => new Option(p.nome + (p.ativo === false ? ' (fora de exercício)' : ''), p.autor_id));
     $('sel-vereador').replaceChildren(...ops);
     $('f-autor').replaceChildren(new Option('Todos os vereadores', ''), ...comDados.map((p) => new Option(p.nome, p.autor_id)));
-    let ini = CFG.VEREADOR_PADRAO; try { ini = +localStorage.getItem('vereador') || ini; } catch (e)
+    let ini = CFG.VEREADOR_PADRAO; try { ini = +localStorage.getItem('vereador') || ini; } catch (e) {}
+    if (!comDados.some((p) => p.autor_id === +ini)) ini = comDados[0] && comDados[0].autor_id;
+    if (ini) { $('sel-vereador').value = ini; await visao(ini); }
+    $('sel-vereador').onchange = (e) => visao(e.target.value).catch((x) => erro(x.message));
+    ['rank-ordem', 'rank-ativos'].forEach((id) => $(id).onchange = ranking);
+    ['c-com', 'c-quem', 'c-sit'].forEach((id) => $(id).onchange = () => comissoes().catch((x) => erro(x.message)));
+    listaComissoes().catch(() => {});
+    ['f-autor', 'f-cat', 'f-sit'].forEach((id) => $(id).onchange = () => proposicoes().catch((x) => erro(x.message)));
+    $('f-busca').oninput = () => { clearTimeout(timer); timer = setTimeout(() => proposicoes().catch((x) => erro(x.message)), 350); };
+  } catch (e) { erro('Não foi possível ler o banco de dados: ' + e.message + '. Confira o config.js e se o schema.sql foi rodado.'); }
+}
+iniciar();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
